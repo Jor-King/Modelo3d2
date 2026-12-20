@@ -1,0 +1,6 @@
+{
+  "name": "Modelador Corporal 3D",
+  "description": "Configurador corporal humano masculino 3D basado en Anny PCA (24 componentes bipolares, 14k triángulos) con resolución de altura, peso y musculatura y cálculo de medidas en centímetros.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,11 @@
+node_modules/
+build/
+dist/
+coverage/
+.aistudio/
+.DS_Store
+*.log
+.env*
+!.env.example
+# Raw ANSUR II CSV is large (~2 MB); derived summary lives in scripts/data/ansur2-summary.json
+scripts/data/ANSUR_II_MALE_Public.csv
