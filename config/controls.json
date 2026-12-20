@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "bodyModelVersion": "1.0.0",
+  "genders": [
+    { "id": "male", "label": "Hombre" },
+    { "id": "female", "label": "Mujer" }
+  ],
+  "poses": [
+    { "id": "base", "label": "Base" },
+    { "id": "relaxed", "label": "Natural" },
+    { "id": "handsHips", "label": "Cadera" }
+  ],
+  "cameraZones": [
+    { "id": "face", "label": "Rostro" },
+    { "id": "torso", "label": "Parte central" },
+    { "id": "lower", "label": "Parte de abajo" },
+    { "id": "feet", "label": "Pies" }
+  ],
+  "primaryControls": [
+    { "key": "heightM", "label": "Altura", "unit": "m", "decimals": 2 },
+    { "key": "weightKg", "label": "Peso", "unit": "kg", "decimals": 1 },
+    { "key": "muscle", "label": "Musculatura", "minLabel": "Poca", "maxLabel": "Mucha" },
+    { "key": "footSizeEu", "label": "Tamaño de pie" },
+    { "key": "bustSize", "label": "Tamaño de busto", "femaleOnly": true, "minLabel": "Pequeño", "maxLabel": "Grande" }
+  ],
+  "proportionControls": [
+    {
+      "key": "shoulders",
+      "label": "Hombros",
+      "helper": "Hombros y parte alta de la espalda",
+      "minLabel": "Estrechos",
+      "maxLabel": "Anchos",
+      "measureKey": "shoulderWidthCm"
+    },
+    {
+      "key": "chest",
+      "label": "Pecho y espalda",
+      "femaleLabel": "Busto y espalda",
+      "helper": "Pectoral, dorsal y contorno superior",
+      "minLabel": "Estrecho",
+      "maxLabel": "Amplio",
+      "measureKey": "chestCm"
+    },
+    {
+      "key": "waist",
+      "label": "Cintura y abdomen",
+      "helper": "Cintura, abdomen y zona lumbar",
+      "minLabel": "Estrecha",
+      "maxLabel": "Ancha",
+      "measureKey": "waistCm"
+    },
+    {
+      "key": "hips",
+      "label": "Cadera y glúteos",
+      "helper": "Cadera, glúteos y parte alta del muslo",
+      "minLabel": "Estrecha",
+      "maxLabel": "Amplia",
+      "measureKey": "hipCm"
+    },
+    {
+      "key": "legLength",
+      "label": "Largo de piernas",
+      "helper": "Proporción entrepierna/torso sin cambiar altura",
+      "minLabel": "Cortas",
+      "maxLabel": "Largas",
+      "measureKey": "inseamCm"
+    },
+    {
+      "key": "limbs",
+      "label": "Brazos y muslos",
+      "helper": "Brazos, muslos y pantorrillas en conjunto",
+      "minLabel": "Delgados",
+      "maxLabel": "Gruesos",
+      "measureKey": "armCm"
+    }
+  ],
+  "measurementGroups": [
+    {
+      "title": "Torso y cuello",
+      "rows": [
+        { "key": "chestCm", "label": "Pecho", "femaleLabel": "Busto", "unit": "cm" },
+        { "key": "waistCm", "label": "Cintura", "unit": "cm" },
+        { "key": "hipCm", "label": "Cadera", "unit": "cm" },
+        { "key": "neckCm", "label": "Cuello", "unit": "cm" },
+        { "key": "shoulderWidthCm", "label": "Hombros (ancho total)", "unit": "cm" },
+        { "key": "biacromialCm", "label": "Hombros (costura)", "unit": "cm" }
+      ]
+    },
+    {
+      "title": "Brazos",
+      "rows": [
+        { "key": "armCm", "label": "Brazo alto", "unit": "cm" },
+        { "key": "forearmCm", "label": "Antebrazo", "unit": "cm" },
+        { "key": "wristCm", "label": "Muñeca", "unit": "cm" }
+      ]
+    },
+    {
+      "title": "Piernas y pies",
+      "rows": [
+        { "key": "inseamCm", "label": "Entrepierna", "unit": "cm" },
+        { "key": "outseamCm", "label": "Largo exterior", "unit": "cm" },
+        { "key": "thighCm", "label": "Muslo", "unit": "cm" },
+        { "key": "calfCm", "label": "Pantorrilla", "unit": "cm" },
+        { "key": "footLengthCm", "label": "Largo de pie", "unit": "cm" },
+        { "key": "footWidthCm", "label": "Ancho de pie", "unit": "cm" }
+      ]
+    }
+  ],
+  "slotGroups": [
+    { "id": "head", "label": "Cabeza y cuello" },
+    { "id": "torso", "label": "Tronco" },
+    { "id": "arms", "label": "Brazos" },
+    { "id": "legs", "label": "Piernas y pies" }
+  ]
+}

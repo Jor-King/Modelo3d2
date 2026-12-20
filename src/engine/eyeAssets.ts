@@ -16,7 +16,7 @@ export interface HumanEyesRig {
   rightEye: THREE.Mesh;
   anchors: { left: EyeSocketAnchor | null; right: EyeSocketAnchor | null };
   bindMesh: (basePos: Float32Array, indices: Uint32Array) => void;
-  updateFromPositions: (positions: Float32Array) => void;
+  updateFromPositions: (positions: Float32Array, headQuat?: THREE.Quaternion) => void;
   setVisible: (visible: boolean) => void;
   dispose: () => void;
 }
@@ -40,13 +40,15 @@ function centroid(pos: Float32Array, verts: Int32Array): [number, number, number
   return [x / n, y / n, z / n];
 }
 
-function meanZ(pos: Float32Array, verts: Int32Array): number {
-  const n = verts.length;
-  if (n === 0) return 0;
-  let z = 0;
-  for (let i = 0; i < n; i++) z += pos[verts[i] * 3 + 2];
-  return z / n;
+function vecDist(a: [number, number, number], b: [number, number, number]): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
+
+const _eyeForward = new THREE.Vector3();
+const _rimVec = new THREE.Vector3();
+const _backVec = new THREE.Vector3();
+const _centerVec = new THREE.Vector3();
+const _identityQuat = new THREE.Quaternion();
 
 /**
  * Localiza automáticamente los vértices del contorno de la cuenca ocular y del fondo
@@ -316,7 +318,12 @@ export function createHumanEyesRig(): HumanEyesRig {
     rightEye.visible = Boolean(anchors.right);
   };
 
-  const placeEye = (eye: THREE.Mesh, anchor: EyeSocketAnchor | null, pos: Float32Array) => {
+  const placeEye = (
+    eye: THREE.Mesh,
+    anchor: EyeSocketAnchor | null,
+    pos: Float32Array,
+    headQuat: THREE.Quaternion
+  ) => {
     if (!anchor) {
       eye.visible = false;
       return;
@@ -326,27 +333,39 @@ export function createHumanEyesRig(): HumanEyesRig {
     const lower = centroid(pos, anchor.lowerLidVerts);
     const inner = centroid(pos, anchor.innerCornerVerts);
     const outer = centroid(pos, anchor.outerCornerVerts);
-    const rimZ = meanZ(pos, anchor.rimVerts);
+    const rim = centroid(pos, anchor.rimVerts);
 
-    const cx = (inner[0] + outer[0]) * 0.5 * 0.55 + back[0] * 0.45;
-    const cy = (upper[1] + lower[1]) * 0.5 * 0.55 + back[1] * 0.45;
+    _eyeForward.set(0, 0, 1).applyQuaternion(headQuat).normalize();
+    _rimVec.set(rim[0], rim[1], rim[2]);
+    _backVec.set(back[0], back[1], back[2]);
 
-    const apWidth = Math.max(0.015, Math.abs(outer[0] - inner[0]));
-    const socketDepth = Math.max(0.020, rimZ - back[2]);
+    const apWidth = Math.max(0.015, vecDist(outer, inner));
+    const socketDepth = Math.max(0.020, _rimVec.clone().sub(_backVec).dot(_eyeForward));
     // Radio uniforme basado en la apertura real de los párpados (evita aplastamiento al cambiar altura)
     const radius = clamp(Math.min(apWidth * 0.62, socketDepth * 0.48), 0.0105, 0.0152);
 
-    // La córnea asoma suavemente entre los párpados (~0.8mm) y queda siempre dentro de la cuenca
-    const centerZ = Math.max(back[2] + radius * 1.02, rimZ - radius * 0.94);
+    // Proyectar centro de apertura palpebral en el plano perpendicular a la mirada y ubicar profundidad en la cuenca
+    const lidMidX = (inner[0] + outer[0]) * 0.5 * 0.55 + back[0] * 0.45;
+    const lidMidY = (upper[1] + lower[1]) * 0.5 * 0.55 + back[1] * 0.45;
+    const lidMidZ = ((upper[2] + lower[2] + inner[2] + outer[2]) * 0.25) * 0.55 + back[2] * 0.45;
+    _centerVec.set(lidMidX, lidMidY, lidMidZ);
 
-    eye.position.set(cx, cy, centerZ);
+    const backFwd = _backVec.dot(_eyeForward);
+    const rimFwd = _rimVec.dot(_eyeForward);
+    const desiredFwd = Math.max(backFwd + radius * 1.02, rimFwd - radius * 0.94);
+    const currentFwd = _centerVec.dot(_eyeForward);
+    _centerVec.addScaledVector(_eyeForward, desiredFwd - currentFwd);
+
+    eye.position.copy(_centerVec);
+    eye.quaternion.copy(headQuat);
     eye.scale.setScalar(radius);
     eye.visible = true;
   };
 
-  const updateFromPositions = (positions: Float32Array) => {
-    placeEye(leftEye, anchors.left, positions);
-    placeEye(rightEye, anchors.right, positions);
+  const updateFromPositions = (positions: Float32Array, headQuat?: THREE.Quaternion) => {
+    const q = headQuat ?? _identityQuat;
+    placeEye(leftEye, anchors.left, positions, q);
+    placeEye(rightEye, anchors.right, positions, q);
   };
 
   const setVisible = (visible: boolean) => {

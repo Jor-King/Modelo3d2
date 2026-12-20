@@ -7,9 +7,11 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "build:glb:male": "node scripts/anny/build-anny-pca.mjs --gender=male && node scripts/anny/add-foot-morph.mjs --gender=male && node scripts/anny/build-body-slots.mjs --gender=male",
-    "build:glb:female": "node scripts/anny/build-anny-pca.mjs --gender=female && node scripts/anny/add-foot-morph.mjs --gender=female && node scripts/anny/build-body-slots.mjs --gender=female",
-    "build:glb": "npm run build:glb:male && npm run build:glb:female",
+    "build:glb:male": "node scripts/anny/build-anny-pca.mjs --gender=male && node scripts/anny/add-foot-morph.mjs --gender=male && node scripts/anny/build-body-slots.mjs --gender=male && node scripts/anny/build-rig.mjs --gender=male",
+    "build:glb:female": "node scripts/anny/build-anny-pca.mjs --gender=female && node scripts/anny/add-foot-morph.mjs --gender=female && node scripts/anny/build-body-slots.mjs --gender=female && node scripts/anny/build-rig.mjs --gender=female",
+    "build:glb": "npm run build:glb:male && npm run build:glb:female && node scripts/anny/optimize-assets.mjs",
+    "build:anchors": "node scripts/anny/build-anchors.mjs",
+    "fit:cli": "tsx scripts/fit-cli.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },
@@ -17,12 +19,9 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
-    "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
     "lucide-react": "^0.546.0",
     "meshoptimizer": "^1.3.0",
     "react": "^19.0.1",
@@ -38,7 +37,6 @@
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

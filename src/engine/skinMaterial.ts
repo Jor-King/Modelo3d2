@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { SkinUndertoneId } from './types';
 
 export interface SkinToneStop {
   t: number; // 0..1 en el control continuo
@@ -10,18 +9,10 @@ export interface SkinToneStop {
   sssStrength: number;
 }
 
-export interface SkinUndertonePreset {
-  id: SkinUndertoneId;
-  label: string;
-  hueShift: number;
-  satShift: number;
-  sssWarmth: number;
-}
-
 /**
  * Escala continua calibrada de piel humana real (inspirada en Fitzpatrick I–VI / tonos naturales).
  * - Evita el blanco tiza / maniquí en el extremo claro (#f0cdb3 conserva calidez viva).
- * - Evita el negro empastado en el extremo oscuro (#522d1d conserva detalle y subtono cálido).
+ * - Evita el negro empastado en el extremo oscuro (#563222 conserva detalle y subtono cálido).
  * No permite colores fuera del rango humano natural.
  */
 export const SKIN_TONE_STOPS: SkinToneStop[] = [
@@ -37,21 +28,10 @@ export const SKIN_TONE_STOPS: SkinToneStop[] = [
   { t: 1.0,  label: 'Muy oscura',   hex: '#563222', roughnessBase: 0.44, sssHex: '#733622', sssStrength: 0.30 },
 ];
 
-export const SKIN_UNDERTONES: SkinUndertonePreset[] = [
-  { id: 'warm',    label: 'Cálido', hueShift:  0.014, satShift:  0.05, sssWarmth:  0.08 },
-  { id: 'neutral', label: 'Neutro', hueShift:  0.000, satShift:  0.00, sssWarmth:  0.00 },
-  { id: 'cool',    label: 'Frío',   hueShift: -0.016, satShift: -0.03, sssWarmth: -0.04 },
-];
-
 export const DEFAULT_SKIN_TONE_VALUE = 0.28;
-export const DEFAULT_SKIN_UNDERTONE_ID: SkinUndertoneId = 'neutral';
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
-}
-
-export function getSkinUndertonePreset(id: SkinUndertoneId): SkinUndertonePreset {
-  return SKIN_UNDERTONES.find((u) => u.id === id) ?? SKIN_UNDERTONES[1];
 }
 
 interface InterpolatedSkinStop {
@@ -64,7 +44,6 @@ interface InterpolatedSkinStop {
 
 const _tmpA = new THREE.Color();
 const _tmpB = new THREE.Color();
-const _tmpHsl = { h: 0, s: 0, l: 0 };
 
 function interpolateSkinStop(value: number): InterpolatedSkinStop {
   const t = clamp(value, 0, 1);
@@ -87,28 +66,16 @@ function interpolateSkinStop(value: number): InterpolatedSkinStop {
   };
 }
 
-function applyUndertoneToColor(base: THREE.Color, under: SkinUndertonePreset): THREE.Color {
-  const out = base.clone();
-  out.getHSL(_tmpHsl);
-  // Restringe el matiz dentro de la banda realista de piel humana (durazno/oliva/rosado cálido)
-  const h = clamp((_tmpHsl.h + under.hueShift + 1) % 1, 0.025, 0.105);
-  const s = clamp(_tmpHsl.s + under.satShift, 0.24, 0.62);
-  out.setHSL(h, s, _tmpHsl.l);
-  return out;
-}
-
-export function getSkinToneHex(value: number, undertoneId: SkinUndertoneId): string {
-  const base = interpolateSkinStop(value);
-  const under = getSkinUndertonePreset(undertoneId);
-  return `#${applyUndertoneToColor(base.color, under).getHexString()}`;
+export function getSkinToneHex(value: number): string {
+  return `#${interpolateSkinStop(value).color.getHexString()}`;
 }
 
 export function getSkinToneLabel(value: number): string {
   return interpolateSkinStop(value).label;
 }
 
-export function getSkinToneGradientCss(undertoneId: SkinUndertoneId): string {
-  const stops = SKIN_TONE_STOPS.map((s) => `${getSkinToneHex(s.t, undertoneId)} ${Math.round(s.t * 100)}%`);
+export function getSkinToneGradientCss(): string {
+  const stops = SKIN_TONE_STOPS.map((s) => `${s.hex} ${Math.round(s.t * 100)}%`);
   return `linear-gradient(to right, ${stops.join(', ')})`;
 }
 
@@ -251,7 +218,7 @@ function createProceduralSkinDetailTexture(): ProceduralSkinTextures {
 
 export interface RealisticSkinMaterialHandle {
   material: THREE.MeshPhysicalMaterial;
-  applyTone: (toneValue: number, undertoneId: SkinUndertoneId) => void;
+  applyTone: (toneValue: number) => void;
   setHeightM: (heightM: number) => void;
   dispose: () => void;
 }
@@ -259,13 +226,12 @@ export interface RealisticSkinMaterialHandle {
 /**
  * Material PBR de piel humana realista de una sola pasada:
  *  - Textura procedural tileable de poros, micro-relieve y rugosidad (proyección triplanar, 0 costuras UV).
- *  - Escala humana continua calibrada (sin blanco tiza ni negro empastado) + 3 subtonos humanos.
+ *  - Escala humana continua calibrada (sin blanco tiza ni negro empastado).
  *  - Dispersión subsuperficial analítica (SSS wrap cálido en sombras + brillo suave en contorno).
  *  - Sombreado suave de cavidades/rubor anatómico para eliminar el aspecto plano en rostro, pecho y extremidades.
  */
 export function createRealisticSkinMaterial(
   initialToneValue: number,
-  initialUndertone: SkinUndertoneId,
   keyLightDirWorld: THREE.Vector3
 ): RealisticSkinMaterialHandle {
   const { detailMap } = createProceduralSkinDetailTexture();
@@ -452,13 +418,11 @@ export function createRealisticSkinMaterial(
       );
   };
 
-  const applyTone = (toneValue: number, undertoneId: SkinUndertoneId) => {
+  const applyTone = (toneValue: number) => {
     const base = interpolateSkinStop(toneValue);
-    const under = getSkinUndertonePreset(undertoneId);
 
-    const toneColor = applyUndertoneToColor(base.color, under);
     const hsl = { h: 0, s: 0, l: 0 };
-    toneColor.getHSL(hsl);
+    base.color.getHSL(hsl);
 
     // Ajuste fotométrico suave en espacio lineal bajo ACES Filmic:
     // - progreso continuo y distinguible en todo el recorrido 0..1 (evita que los tonos oscuros se igualen).
@@ -476,13 +440,13 @@ export function createRealisticSkinMaterial(
     const sss = base.sssColor.clone();
     const sssHsl = { h: 0, s: 0, l: 0 };
     sss.getHSL(sssHsl);
-    sssHsl.s = clamp(sssHsl.s + under.sssWarmth, 0.28, 0.76);
+    sssHsl.s = clamp(sssHsl.s, 0.28, 0.76);
     uniforms.uSssColor.value.setHSL(sssHsl.h, sssHsl.s, sssHsl.l);
     uniforms.uSssStrength.value = base.sssStrength;
     uniforms.uToneLightness.value = clamp(tunedL / 0.63, 0, 1);
   };
 
-  applyTone(initialToneValue, initialUndertone);
+  applyTone(initialToneValue);
 
   return {
     material,

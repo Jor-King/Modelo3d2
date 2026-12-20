@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "camiseta_basica",
+  "name": "Camiseta básica",
+  "tipo": "camiseta",
+  "slot": "torso",
+  "capa": 1,
+  "elasticidad": 0.08,
+  "color": "#2f5fd0",
+  "tallas": {
+    "XS": {
+      "pecho": 47,
+      "cintura": 46,
+      "largo": 66,
+      "hombros": 42,
+      "manga_largo": 19,
+      "manga_ancho": 17.5,
+      "manga_bajo": 16
+    },
+    "S": {
+      "pecho": 50,
+      "cintura": 49,
+      "largo": 68,
+      "hombros": 44,
+      "manga_largo": 20,
+      "manga_ancho": 18.5,
+      "manga_bajo": 17
+    },
+    "M": {
+      "pecho": 53,
+      "cintura": 52,
+      "largo": 70,
+      "hombros": 46,
+      "manga_largo": 21,
+      "manga_ancho": 19.5,
+      "manga_bajo": 18
+    },
+    "L": {
+      "pecho": 56,
+      "cintura": 55,
+      "largo": 72,
+      "hombros": 48,
+      "manga_largo": 22,
+      "manga_ancho": 20.5,
+      "manga_bajo": 19
+    },
+    "XL": {
+      "pecho": 59,
+      "cintura": 58,
+      "largo": 74,
+      "hombros": 50,
+      "manga_largo": 23,
+      "manga_ancho": 21.5,
+      "manga_bajo": 20.5
+    },
+    "XXL": {
+      "pecho": 62,
+      "cintura": 61,
+      "largo": 76,
+      "hombros": 52,
+      "manga_largo": 24,
+      "manga_ancho": 23,
+      "manga_bajo": 22
+    }
+  }
+}

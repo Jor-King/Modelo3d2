@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "chest": {
+    "tightMaxCm": 4,
+    "goodMaxCm": 14
+  },
+  "biceps": {
+    "tightMaxCm": 3,
+    "goodMaxCm": 10
+  },
+  "waist": {
+    "tightMaxCm": 6,
+    "goodMaxCm": 20
+  },
+  "hips": {
+    "tightMaxCm": 6,
+    "goodMaxCm": 20
+  },
+  "shoulders": {
+    "narrowMinDeltaCm": -2,
+    "goodMaxDeltaCm": 3
+  }
+}

@@ -1,3 +1,4 @@
+import { assertBodyModelVersion } from './version';
 import type {
   AnnyGender,
   AnnyInputState,
@@ -9,15 +10,21 @@ import type {
 export function getAssetUrlsForGender(gender: AnnyGender): {
   configUrl: string;
   slotsUrl: string;
+  rigUrl: string;
+  anchorsUrl: string;
 } {
   return gender === 'female'
     ? {
         configUrl: './anny/anny-female-pca.config.json',
         slotsUrl: './anny/anny-female-body-slots.json',
+        rigUrl: './anny/anny-female-rig.json',
+        anchorsUrl: './anny/anchors-female.json',
       }
     : {
         configUrl: './anny/anny-pca.config.json',
         slotsUrl: './anny/anny-body-slots.json',
+        rigUrl: './anny/anny-male-rig.json',
+        anchorsUrl: './anny/anchors-male.json',
       };
 }
 
@@ -75,6 +82,7 @@ export async function loadAnnyConfig(url = './anny/anny-pca.config.json'): Promi
     throw new Error(`No se pudo cargar la configuración de Anny (${res.status}).`);
   }
   const data = (await res.json()) as AnnyPcaConfig;
+  assertBodyModelVersion(data.bodyModelVersion, url);
   if (!data?.pca?.components || !data?.regressions?.heightCm || !data?.regressions?.bmi) {
     throw new Error('La configuración JSON de Anny tiene un formato inválido.');
   }
@@ -172,6 +180,14 @@ export interface SolvedAnnyPca {
   predictedMuscle: number;
 }
 
+let lastSolveKey = '';
+let lastSolveResult: SolvedAnnyPca | null = null;
+
+function buildSolveKey(config: AnnyPcaConfig, input: AnnyInputState): string {
+  const p = input.proportions;
+  return `${config.gender ?? 'm'}|${config.bodyModelVersion ?? ''}|${input.heightM.toFixed(4)}|${input.weightKg.toFixed(3)}|${input.muscle.toFixed(4)}|${p.shoulders.toFixed(3)}|${p.chest.toFixed(3)}|${p.waist.toFixed(3)}|${p.hips.toFixed(3)}|${p.legLength.toFixed(3)}|${p.limbs.toFixed(3)}`;
+}
+
 /**
  * Resuelve los coeficientes PCA z (en [-3σ, +3σ]) en dos etapas:
  *  1) Línea base macro (altura, peso, musculatura) minimizando ||A·z − objetivos||² + λ·||z||².
@@ -180,6 +196,11 @@ export interface SolvedAnnyPca {
  *     abdomen, cadera con glúteos/muslos, extremidades en conjunto), manteniendo la altura exacta.
  */
 export function solveAnnyPca(config: AnnyPcaConfig, input: AnnyInputState): SolvedAnnyPca {
+  const cacheKey = buildSolveKey(config, input);
+  if (lastSolveResult && cacheKey === lastSolveKey) {
+    return lastSolveResult;
+  }
+
   const k = config.pca.components;
   const maxSigma = config.mesh.bipolarMaxSigma || 3;
   const R = config.regressions;
@@ -275,11 +296,14 @@ export function solveAnnyPca(config: AnnyPcaConfig, input: AnnyInputState): Solv
     morphWeights[name] = clamp(z[i] / maxSigma, -1, 1);
   }
 
-  return {
+  const result: SolvedAnnyPca = {
     z,
     morphWeights,
     predictedHeightCm: evaluateRegression(R.heightCm, z),
     predictedBmi: evaluateRegression(R.bmi, z),
     predictedMuscle: evaluateRegression(R.muscle, z),
   };
+  lastSolveKey = cacheKey;
+  lastSolveResult = result;
+  return result;
 }

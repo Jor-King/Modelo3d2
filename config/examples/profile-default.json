@@ -1,0 +1,18 @@
+{
+  "bodyModelVersion": "1.0.0",
+  "gender": "male",
+  "poseId": "base",
+  "heightM": 1.75,
+  "weightKg": 75,
+  "muscle": 0.5,
+  "footSizeEu": 42,
+  "bustSize": 0.5,
+  "proportions": {
+    "shoulders": 0,
+    "chest": 0,
+    "waist": 0,
+    "hips": 0,
+    "legLength": 0,
+    "limbs": 0
+  }
+}
