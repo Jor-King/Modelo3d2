@@ -1,4 +1,14 @@
-import { Check, ChevronDown, Eye, EyeOff, RotateCcw, Shirt } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCcw,
+  Shirt,
+} from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnnyEngine } from './engine/annyEngine';
 import { loadAnchorsCatalog } from './engine/anchors';
@@ -90,8 +100,9 @@ export function App() {
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [measuresOpen, setMeasuresOpen] = useState(true);
   const [slotsOpen, setSlotsOpen] = useState(false);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<'body' | 'garments'>('body');
-  const [tshirtEquipped, setTshirtEquipped] = useState(true);
+  const [tshirtEquipped, setTshirtEquipped] = useState(false);
   const [tshirtSize, setTshirtSize] = useState<GarmentSizeId>('M');
   const [fitMapEnabled, setFitMapEnabled] = useState(false);
   const [tshirtResult, setTshirtResult] = useState<TShirtBuildResult | null>(null);
@@ -448,8 +459,14 @@ export function App() {
     engineRef.current?.focusCameraZone(zone);
   }, []);
 
+  const handleOpenBodyTab = useCallback(() => {
+    setActiveTab('body');
+    setPanelCollapsed(false);
+  }, []);
+
   const handleOpenGarmentsTab = useCallback(() => {
     setActiveTab('garments');
+    setPanelCollapsed(false);
   }, []);
 
   const recommendedSizeForBody = useMemo(() => {
@@ -469,117 +486,150 @@ export function App() {
     : 26.5;
 
   return (
-    <div className="flex h-dvh w-full flex-col bg-[#eef1f5] text-slate-900 lg:flex-row">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#eef1f5] text-slate-900 lg:flex-row">
       {/* Visor 3D */}
-      <div className="relative flex h-[50dvh] min-h-[270px] shrink-0 flex-col bg-[#eef1f5] lg:h-full lg:flex-1">
-        <div ref={mountRef} className="relative h-full w-full flex-1" />
+      <div
+        className={`relative flex min-h-0 flex-col overflow-hidden bg-[#eef1f5] lg:h-full lg:flex-1 ${
+          panelCollapsed
+            ? 'flex-1'
+            : 'h-[46dvh] min-h-[210px] shrink-0 sm:h-[48dvh]'
+        }`}
+      >
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          <div ref={mountRef} className="relative min-h-0 w-full flex-1 overflow-hidden" />
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3 py-3 lg:px-5 lg:py-4">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold tracking-tight text-slate-800">
-              Tu cuerpo en 3D
-            </span>
-            <BlenderExportModal
-              engineRef={engineRef}
-              garmentId={ACTIVE_GARMENT.id}
-              garmentSize={tshirtSize}
-              garmentEquipped={tshirtEquipped}
-              garmentResult={tshirtResult}
-              disabled={loading || switching || Boolean(error)}
-            />
-            <button
-              type="button"
-              aria-pressed={debugMode}
-              onClick={handleToggleDebugMode}
-              className={`inline-flex min-h-[30px] items-center rounded-md border px-2.5 text-xs font-medium shadow-sm transition-colors ${
-                debugMode
-                  ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {debugMode ? 'Salir debug' : 'Depuración'}
-            </button>
-            {debugMode && (
-              <Suspense fallback={null}>
-                <DebugToolbar
-                  engineRef={engineRef}
-                  showDebugAnchors={showDebugAnchors}
-                  onToggleAnchors={() => setShowDebugAnchors((v) => !v)}
-                  garmentTestMode={garmentTestMode}
-                  onToggleGarmentTestMode={() => {
-                    setGarmentTestMode((v) => !v);
-                    if (!tshirtEquipped) setTshirtEquipped(true);
-                  }}
-                  garmentId={ACTIVE_GARMENT.id}
-                  garmentSize={tshirtSize}
-                  garmentResult={tshirtResult}
-                  fitMapEnabled={fitMapEnabled}
-                  onStatusChange={setDebugStatus}
-                />
-              </Suspense>
-            )}
-          </div>
-          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-0.5 rounded-lg border border-slate-300/80 bg-[#f8fafc] p-0.5 shadow-sm">
-            {CONTROLS_CONFIG.cameraZones.map((opt) => (
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 px-2.5 py-2 lg:px-5 lg:py-3.5">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="truncate text-sm font-semibold tracking-tight text-slate-800">
+                Tu cuerpo en 3D
+              </span>
+              <BlenderExportModal
+                engineRef={engineRef}
+                garmentId={ACTIVE_GARMENT.id}
+                garmentSize={tshirtSize}
+                garmentEquipped={tshirtEquipped}
+                garmentResult={tshirtResult}
+                disabled={loading || switching || Boolean(error)}
+              />
               <button
-                key={opt.id}
                 type="button"
-                aria-pressed={activeCameraZone === opt.id}
-                onClick={() => handleCameraZone(opt.id)}
-                className={`min-h-[32px] rounded-md px-2 text-xs font-medium transition-colors sm:px-2.5 ${
-                  activeCameraZone === opt.id
-                    ? 'bg-[#0f766e] text-white'
-                    : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                aria-pressed={debugMode}
+                onClick={handleToggleDebugMode}
+                className={`inline-flex min-h-[30px] items-center rounded-md border px-2.5 text-xs font-medium shadow-sm transition-colors ${
+                  debugMode
+                    ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {opt.label}
+                {debugMode ? 'Salir debug' : 'Depuración'}
               </button>
-            ))}
+              {debugMode && (
+                <Suspense fallback={null}>
+                  <DebugToolbar
+                    engineRef={engineRef}
+                    showDebugAnchors={showDebugAnchors}
+                    onToggleAnchors={() => setShowDebugAnchors((v) => !v)}
+                    garmentTestMode={garmentTestMode}
+                    onToggleGarmentTestMode={() => {
+                      setGarmentTestMode((v) => !v);
+                      if (!tshirtEquipped) setTshirtEquipped(true);
+                    }}
+                    garmentId={ACTIVE_GARMENT.id}
+                    garmentSize={tshirtSize}
+                    garmentResult={tshirtResult}
+                    fitMapEnabled={fitMapEnabled}
+                    onStatusChange={setDebugStatus}
+                  />
+                </Suspense>
+              )}
+            </div>
+
+            {panelCollapsed && (
+              <button
+                type="button"
+                onClick={() => setPanelCollapsed(false)}
+                className="pointer-events-auto hidden min-h-[32px] shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-100 lg:inline-flex"
+              >
+                <PanelRightOpen className="h-3.5 w-3.5 text-[#0f766e]" />
+                <span>Mostrar controles</span>
+              </button>
+            )}
           </div>
+
+          {debugMode && (showDebugAnchors || debugStatus) && !error && (
+            <div className="pointer-events-none absolute left-2.5 top-12 z-10 flex flex-wrap items-center gap-3 rounded-md border border-slate-300/80 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm lg:left-5 lg:top-14">
+              {showDebugAnchors && (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-rose-600" /> Puntos
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-0.5 w-3 bg-sky-600" /> Anillos
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-0.5 w-3 bg-emerald-600" /> Líneas
+                  </span>
+                </>
+              )}
+              {debugStatus && (
+                <span className="font-semibold text-[#0f766e]">{debugStatus}</span>
+              )}
+            </div>
+          )}
+
+          {loading && !error && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#eef1f5]">
+              <p className="text-sm font-medium text-slate-600">Cargando figura 3D…</p>
+            </div>
+          )}
+          {switching && !loading && !error && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#eef1f5]/60">
+              <p className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
+                Cambiando a {isFemale ? 'mujer' : 'hombre'}…
+              </p>
+            </div>
+          )}
+          {error && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#eef1f5] px-6 text-center">
+              <p className="max-w-sm text-sm font-medium text-rose-700">{error}</p>
+            </div>
+          )}
         </div>
 
-        {debugMode && (showDebugAnchors || debugStatus) && !error && (
-          <div className="pointer-events-none absolute left-3 top-12 flex flex-wrap items-center gap-3 rounded-md border border-slate-300/80 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm lg:left-5 lg:top-14">
-            {showDebugAnchors && (
-              <>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-rose-600" /> Puntos
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-0.5 w-3 bg-sky-600" /> Anillos
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-0.5 w-3 bg-emerald-600" /> Líneas
-                </span>
-              </>
-            )}
-            {debugStatus && (
-              <span className="font-semibold text-[#0f766e]">{debugStatus}</span>
-            )}
-          </div>
-        )}
-
-        {loading && !error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#eef1f5]">
-            <p className="text-sm font-medium text-slate-600">Cargando figura 3D…</p>
-          </div>
-        )}
-        {switching && !loading && !error && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#eef1f5]/60">
-            <p className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
-              Cambiando a {isFemale ? 'mujer' : 'hombre'}…
-            </p>
-          </div>
-        )}
-        {error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#eef1f5] px-6 text-center">
-            <p className="max-w-sm text-sm font-medium text-rose-700">{error}</p>
+        {/* Barra de vistas por zona fuera del modelo 3D (debajo del visor) */}
+        {!error && (
+          <div className="shrink-0 border-t border-slate-200/80 bg-[#f8fafc] px-2.5 py-1.5 lg:px-5 lg:py-2">
+            <div
+              role="group"
+              aria-label="Enfocar zona del cuerpo"
+              className="mx-auto flex w-full max-w-md items-center gap-1 rounded-lg border border-slate-300/70 bg-white p-0.5 shadow-xs"
+            >
+              {CONTROLS_CONFIG.cameraZones.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={activeCameraZone === opt.id}
+                  onClick={() => handleCameraZone(opt.id)}
+                  className={`min-h-[30px] flex-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs ${
+                    activeCameraZone === opt.id
+                      ? 'bg-[#0f766e] text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
         {measurements && !error && (
-          <div className="border-t border-slate-200/90 bg-[#f8fafc] px-3 py-2 lg:px-6 lg:py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-slate-600 lg:justify-center lg:gap-x-5 lg:text-sm">
+          <div
+            className={`shrink-0 border-t border-slate-200/90 bg-[#f8fafc] px-2.5 py-1.5 sm:px-3 sm:py-2 lg:px-6 lg:py-2 ${
+              panelCollapsed ? 'hidden sm:block' : 'block'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-600 sm:text-xs lg:justify-center lg:gap-x-5 lg:text-sm">
               <span className="whitespace-nowrap">
                 Altura <strong className="ml-1 font-semibold text-slate-900 tabular-nums">{measurements.heightCm.toFixed(0)} cm</strong>
               </span>
@@ -609,16 +659,24 @@ export function App() {
       </div>
 
       {/* Panel de controles progresivo */}
-      <aside className="flex min-h-0 flex-1 flex-col border-t border-slate-200 bg-white lg:h-full lg:w-[400px] lg:flex-none lg:border-l lg:border-t-0 xl:w-[420px]">
-        <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 lg:px-6">
-          <div role="tablist" aria-label="Secciones principales" className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-200/60 p-1">
+      <aside
+        className={`relative z-10 flex min-h-0 flex-col overflow-hidden border-t border-slate-200 bg-white lg:h-full lg:w-[400px] lg:flex-none lg:border-l lg:border-t-0 xl:w-[420px] ${
+          panelCollapsed ? 'shrink-0 lg:hidden' : 'flex-1'
+        }`}
+      >
+        <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2 sm:px-4 sm:py-2.5 lg:px-6">
+          <div
+            role="tablist"
+            aria-label="Secciones principales"
+            className="grid flex-1 grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-200/60 p-1"
+          >
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'body'}
-              onClick={() => setActiveTab('body')}
-              className={`min-h-[36px] rounded-lg px-3 text-sm font-semibold transition-all ${
-                activeTab === 'body'
+              aria-selected={activeTab === 'body' && !panelCollapsed}
+              onClick={handleOpenBodyTab}
+              className={`min-h-[38px] rounded-lg px-3 text-sm font-semibold transition-all ${
+                activeTab === 'body' && !panelCollapsed
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -628,10 +686,10 @@ export function App() {
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'garments'}
+              aria-selected={activeTab === 'garments' && !panelCollapsed}
               onClick={handleOpenGarmentsTab}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-all ${
-                activeTab === 'garments'
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-all ${
+                activeTab === 'garments' && !panelCollapsed
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -640,9 +698,27 @@ export function App() {
               <span>Prendas</span>
             </button>
           </div>
+          <button
+            type="button"
+            aria-expanded={!panelCollapsed}
+            aria-label={panelCollapsed ? 'Mostrar parámetros' : 'Minimizar parámetros'}
+            title={panelCollapsed ? 'Mostrar parámetros' : 'Minimizar parámetros'}
+            onClick={() => setPanelCollapsed((v) => !v)}
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-900"
+          >
+            <span className="lg:hidden">
+              {panelCollapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </span>
+            <span className="hidden lg:inline-flex">
+              <PanelRightClose className="h-4 w-4" />
+            </span>
+            <span className="sr-only sm:not-sr-only">
+              {panelCollapsed ? 'Mostrar' : 'Minimizar'}
+            </span>
+          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 pb-6 pt-4 lg:px-6 lg:pt-5">
+        <div className={`flex-1 overflow-y-auto px-4 pb-6 pt-4 lg:px-6 lg:pt-5 ${panelCollapsed ? 'hidden' : 'block'}`}>
           {config && state && activeTab === 'garments' && (
             <div className="mx-auto max-w-lg space-y-5 lg:max-w-none">
               <div className="flex items-center justify-between gap-3">
